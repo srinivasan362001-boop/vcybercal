@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cyber Login + Calendar Finder</title>
+
+<style>
+body{
+    margin:0;
+    font-family: monospace;
+    background:#000;
+    color:#00ff9f;
+    overflow:hidden;
+}
+
+/* ================= LOGIN ================= */
+#loginScreen{
+    position:fixed;
+    inset:0;
+    z-index:10;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+}
+
+/* LOGIN MATRIX ONLY */
+#loginCanvas{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    background:black;
+}
+
+/* LOGIN UI */
+.loginUI{
+    position:relative;
+    z-index:2;
+    text-align:center;
+}
+
+input,button{
+    padding:10px;
+    font-size:16px;
+    background:#001a00;
+    border:1px solid #00ff9f;
+    color:#00ff9f;
+}
+
+button:hover{
+    background:#00ff9f;
+    color:black;
+    cursor:pointer;
+}
+
+/* ACCESS TEXT */
+#messages{
+    font-size:90px;
+    margin-top:20px;
+}
+
+.granted{
+    color:#00ff9f;
+    text-shadow:0 0 20px #00ff9f,0 0 40px #00ff9f;
+    animation:blink 0.6s infinite;
+}
+
+.denied{
+    color:red;
+    text-shadow:0 0 20px red;
+    animation:blink 0.3s infinite;
+}
+
+@keyframes blink{
+    50%{opacity:0.2; transform:scale(1.1);}
+}
+
+/* ================= APP ================= */
+#app{
+    display:none;
+    height:100vh;
+    overflow:auto;
+}
+
+.nav{
+    display:flex;
+    justify-content:center;
+    background:#001a00;
+    border-bottom:1px solid #00ff9f;
+}
+
+.nav button{
+    padding:15px 30px;
+    background:none;
+    border:none;
+    color:#00ff9f;
+    cursor:pointer;
+}
+
+.nav button.active{
+    background:#00ff9f;
+    color:#000;
+}
+
+.container{
+    text-align:center;
+    padding-top:40px;
+}
+
+input, button.calc{
+    padding:10px;
+    font-size:16px;
+    background:#001a00;
+    color:#00ff9f;
+    border:1px solid #00ff9f;
+    margin:10px;
+    cursor:pointer;
+}
+
+.tab{display:none;}
+.tab.active{display:block;}
+
+.box{
+    margin-top:30px;
+    font-size:18px;
+    line-height:1.8;
+    text-align:left;
+    width:70%;
+    margin:auto;
+    border:1px solid #00ff9f;
+    padding:15px;
+    background:rgba(0,20,0,0.3);
+}
+
+/* CURSOR */
+#cursor{
+    position:fixed;
+    width:10px;
+    height:10px;
+    background:#00ff9f;
+    box-shadow:0 0 20px #00ff9f;
+    border-radius:50%;
+    pointer-events:none;
+    z-index:999;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN MATRIX -->
+<canvas id="loginCanvas"></canvas>
+<div id="cursor"></div>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+    <div class="loginUI">
+        <h1>CYBER SECURITY TERMINAL</h1>
+
+        <input type="password" id="password">
+        <button onclick="check()">LOGIN</button>
+
+        <div id="messages"></div>
+    </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+<div class="nav">
+    <button id="btnSteps" onclick="showTab('steps')">📘 Steps</button>
+    <button id="btnAnswer" onclick="showTab('answer')">🎯 Answer</button>
+</div>
+
+<div class="container">
+
+<h2>Calendar Repeat Finder</h2>
+
+<input type="number" id="yearInput">
+
+<br>
+
+<button class="calc" onclick="solveSteps()">Solve Steps</button>
+<button class="calc" onclick="solveAnswer()">Final Answer</button>
+
+<div id="steps" class="tab active">
+    <div class="box" id="stepOutput"></div>
+</div>
+
+<div id="answer" class="tab">
+    <div class="box" id="answerOutput"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+
+/* ================= LOGIN ================= */
+let correct="velmurugan";
+
+function check(){
+    let val=document.getElementById("password").value;
+    let msg=document.getElementById("messages");
+
+    if(val===correct){
+        msg.innerHTML="ACCESS GRANTED";
+        msg.className="granted";
+
+        setTimeout(()=>{
+            document.getElementById("loginScreen").style.display="none";
+            document.getElementById("loginCanvas").style.display="none";
+            document.getElementById("app").style.display="block";
+        },5000);
+
+    }else{
+        msg.innerHTML="ACCESS DENIED";
+        msg.className="denied";
+    }
+}
+
+/* ================= TAB ================= */
+function showTab(tab){
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    document.getElementById(tab).classList.add("active");
+
+    document.getElementById("btnSteps").classList.remove("active");
+    document.getElementById("btnAnswer").classList.remove("active");
+
+    if(tab==="steps") document.getElementById("btnSteps").classList.add("active");
+    if(tab==="answer") document.getElementById("btnAnswer").classList.add("active");
+}
+
+/* ================= CALENDAR LOGIC ================= */
+function isLeap(y){
+    return (y%4===0 && y%100!==0) || (y%400===0);
+}
+
+function dayShift(y1,y2){
+    let d=0;
+    for(let i=y1;i<y2;i++){
+        d+=isLeap(i)?366:365;
+    }
+    return d%7;
+}
+
+function findRepeats(year){
+    let res=[];
+    for(let y=year+1;y<=year+100;y++){
+        if(isLeap(y)===isLeap(year) && dayShift(year,y)===0){
+            res.push(y);
+        }
+    }
+    return res;
+}
+
+/* ================= STEPS ================= */
+function solveSteps(){
+    let y=parseInt(document.getElementById("yearInput").value);
+
+    if(isNaN(y)){
+        document.getElementById("stepOutput").innerHTML="⚠ Enter valid year";
+        return;
+    }
+
+    showTab("steps");
+
+    document.getElementById("stepOutput").innerHTML=
+    `<b>Calendar Analysis</b><br><br>
+    Year: ${y}<br>
+    Leap Year: ${isLeap(y) ? "Yes" : "No"}<br><br>
+    Calendar repeats when leap + weekday cycle match.`;
+}
+
+/* ================= FINAL ANSWER (FIXED) ================= */
+function solveAnswer(){
+    let y=parseInt(document.getElementById("yearInput").value);
+
+    if(isNaN(y)){
+        document.getElementById("answerOutput").innerHTML="⚠ Enter valid year";
+        return;
+    }
+
+    showTab("answer");
+
+    let r=findRepeats(y);
+
+    if(r.length===0){
+        document.getElementById("answerOutput").innerHTML=
+        `<b>Year:</b> ${y}<br><br>❌ No repeating calendar found in 100 years`;
+        return;
+    }
+
+    document.getElementById("answerOutput").innerHTML=
+    `<b>Year:</b> ${y}<br><br>
+    <b>Repeating Years:</b><br><br>
+    ${r.map(e=>"✔ "+e).join("<br>")}`;
+}
+
+/* ================= 3D MATRIX LOGIN ================= */
+const canvas=document.getElementById("loginCanvas");
+const ctx=canvas.getContext("2d");
+
+let letters="01ABCDEFGHIJKLMNOPQRSTUVWXYZ@#$%&";
+let fontSize=18;
+let cols;
+let drops;
+
+function resize(){
+    canvas.width=innerWidth;
+    canvas.height=innerHeight;
+    cols=Math.floor(canvas.width/fontSize);
+    drops=Array(cols).fill(1);
+}
+resize();
+window.addEventListener("resize",resize);
+
+function draw(){
+    ctx.fillStyle="rgba(0,0,0,0.08)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.fillStyle="#00ff9f";
+
+    for(let i=0;i<cols;i++){
+        let char=letters[Math.floor(Math.random()*letters.length)];
+        let x=i*fontSize;
+        let y=drops[i]*fontSize;
+
+        let depth=y/canvas.height;
+        let offsetX=depth*80;
+
+        ctx.font=(fontSize+depth*6)+"px monospace";
+        ctx.fillText(char,x+offsetX,y);
+
+        if(y>canvas.height && Math.random()>0.98){
+            drops[i]=0;
+        }
+        drops[i]++;
+    }
+}
+setInterval(draw,33);
+
+/* ================= CURSOR ================= */
+document.addEventListener("mousemove",e=>{
+    document.getElementById("cursor").style.left=e.clientX+"px";
+    document.getElementById("cursor").style.top=e.clientY+"px";
+});
+
+</script>
+
+</body>
+</html>
